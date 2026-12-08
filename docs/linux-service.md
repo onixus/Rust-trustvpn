@@ -1,10 +1,46 @@
 # Linux-служба и TUN из native UI
 
-## Актуальный Linux-набор: v0.7.0
+## Установка Arch-пакета
 
-Самые новые Linux-пакеты — в [v0.7.0](https://github.com/onixus/Rust-trustvpn/releases/tag/v0.7.0)
+Текущий пакет `rtrust-host` ставит и окно, и привилегированную службу. Flatpak для этого пути не нужен. Пакет собран из `release/0.7.1` коммита `c61ef5d` и не заменяет опубликованные файлы [v0.7.1](https://github.com/onixus/Rust-trustvpn/releases/tag/v0.7.1).
+
+Скачайте из черновика [rtrust-host 0.7.1-5](https://github.com/onixus/Rust-trustvpn/releases/tag/untagged-bdc52edbeb450a3f6ebf):
+
+- `rtrust-host-0.7.1-5-x86_64.pkg.tar.zst`
+- `rtrust-host-0.7.1-5-x86_64.pkg.tar.zst.sig`
+- `SHA256SUMS` и `SHA256SUMS.sig`
+
+Отпечаток ключа подписи: `CB9C4FB4B9CFAF255BE008C9F0E6162B056843CC`. Сверьте его до `pacman -U`. Перед обновлением отключите VPN и always-on и закройте окно: пока есть `/run/rtrust/full.json`, `/run/rtrust/lease.json` или `/var/lib/rtrust/always-on.rtrust`, pacman прервёт транзакцию.
+
+```sh
+gpg --verify rtrust-host-0.7.1-5-x86_64.pkg.tar.zst.sig rtrust-host-0.7.1-5-x86_64.pkg.tar.zst
+gpg --verify SHA256SUMS.sig SHA256SUMS
+sha256sum --ignore-missing -c SHA256SUMS
+sudo pacman -U rtrust-host-0.7.1-5-x86_64.pkg.tar.zst
+```
+
+Пакет ставит `/usr/bin/rtrust-native`, пункт меню **R-TrustTunnel**, `/usr/libexec/rtrust/rtrust-service` и пункт **R-TrustTunnel Service Setup**. Окно запускайте из меню, без `sudo`. При первой установке откройте Service Setup от владельца рабочего стола: успешная настройка больше не предлагает Flatpak. Нужны Wayland, `/dev/net/tun`, `iproute2`, `nftables` и Vulkan-драйвер (`vulkan-icd-loader` указан в зависимостях). Режимы выбранных сетей и всего компьютера требуют настроенную службу. SOCKS5 слушает `127.0.0.1:1080` и службу не требует.
+
+Собрать тот же пакет из дерева, где уже есть release-бинарники:
+
+```sh
+cargo build --release -p rtrust-native -p rtrust-tun --locked
+python3 scripts/package-linux-host.py --pkgrel 5
+```
+
+`rtrust-tun` собирает службу `rtrust-service` и отдельный preview CLI. В пакет входит только служба и окно `rtrust-native`.
+
+Эта установка не является приёмкой пакета: reboot, sleep и проверка на физической машине для `0.7.1-5` здесь не зафиксированы.
+
+## Актуальный опубликованный Linux-набор: v0.7.1
+
+Опубликованный [v0.7.1](https://github.com/onixus/Rust-trustvpn/releases/tag/v0.7.1)
+содержит Flatpak и отдельный host-пакет `rtrust-host-0.7.1-46`. Он не включает
+окно `/usr/bin/rtrust-native`: для окна и службы вместе используйте раздел
+«Установка Arch-пакета» выше. Предыдущий опубликованный набор —
+[v0.7.0](https://github.com/onixus/Rust-trustvpn/releases/tag/v0.7.0)
 (28 октября 2026): x86_64 Flatpak **Native / WebView / Both** и host-пакет
-`rtrust-host-0.7.0-6`. Обновляйте host вместе с приложением. Среди файлов релиза
+`rtrust-host-0.7.0-6`. Среди файлов релиза v0.7.0
 нет отдельных `.sig` и `rtrusttunnel.gpg`, поэтому сверяйте загрузки по
 `SHA256SUMS` и source manifest; шаги с GPG ниже относятся к v0.3.2-ui.2.
 Приёмка установленного пакета 0.7.0 (ARM64, reboot, sleep) этой сверкой не
@@ -84,11 +120,11 @@ Weston headless, не Plasma/KDE. Результат и хеш пакета со
 и включение/выключение Background portal autostart. Эти проверки не подменяют
 ручной выбор файла в диалоге и проверку входа в новую desktop-сессию.
 
-Host broker упакован отдельно: `scripts/package-linux-host.py` создаёт Arch
-`rtrust-host-*.pkg.tar.zst`. Пакет содержит systemd-службу, D-Bus policy,
-Flatpak drop-in и пункт меню **R-TrustTunnel Service Setup** с polkit.
-Сначала установите host-пакет, откройте Service Setup от обычного пользователя,
-затем установите Flatpak. Пакет не даёт sandbox доступ к host shell.
+Прежняя упаковка держала окно отдельно от службы. С коммита `c61ef5d`
+`scripts/package-linux-host.py` кладёт в Arch-пакет и `rtrust-native`, и службу:
+systemd unit, D-Bus policy, пункт **R-TrustTunnel** и пункт
+**R-TrustTunnel Service Setup** с polkit. Flatpak для этого пакета не ставится.
+Пакет не даёт sandbox доступ к host shell.
 `ci/linux_host_package_e2e.py` проверяет реальную переустановку, обновление,
 откат и отказ транзакции при активной защите через ALPM AbortOnFail hook.
 Эта последовательность прошла на физическом Arch Linux; запуск графического
