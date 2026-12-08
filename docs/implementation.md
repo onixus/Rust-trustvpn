@@ -117,10 +117,10 @@ cargo clippy --workspace --all-targets --locked -- -D warnings
 - Windows: `python ci/package_windows.py`
 - macOS: `python3 scripts/package-macos-system.py`
 - Android: `python3 scripts/build-android.py`
-- Linux: `python3 scripts/package-flatpak.py`
+- Linux: `python3 scripts/package-flatpak.py`. Сборка native-клиента на CachyOS без Flatpak: [cachyos.md](cachyos.md). Это инструкция сборки, не запись acceptance evidence.
 
 Подробные platform-specific ограничения и acceptance evidence находятся в:
-[Windows](windows-service.md), [Linux](linux-service.md), [CachyOS](cachyos.md), [macOS](macos-system.md),
+[Windows](windows-service.md), [Linux](linux-service.md), [macOS](macos-system.md),
 [Android](android.md), [iOS](ios.md), [Hysteria 2](hysteria2.md),
 [AmneziaWG](amneziawg.md), [VLESS](vless.md), [secure updates](secure-updates.md) и
 [release v0.7.0](releases/v0.7.0.md).
