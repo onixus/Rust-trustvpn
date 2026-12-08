@@ -69,6 +69,7 @@ fn payload(text: &str) -> Result<String, String> {
     Ok(text.to_owned())
 }
 
+#[cfg(target_os = "linux")]
 fn decode_luma(luma: &[u8], width: u32, height: u32) -> Option<String> {
     if width == 0 || height == 0 || luma.len() != width as usize * height as usize {
         return None;

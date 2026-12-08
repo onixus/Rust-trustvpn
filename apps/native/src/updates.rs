@@ -198,7 +198,7 @@ impl App {
             .release
             .as_ref()
             .is_some_and(|r| r.newer && r.asset.is_some());
-        let mut view = column![
+        let view = column![
             text("Релизы GitHub").size(18),
             text(
                 "Последний стабильный релиз. Пакет сверяется с SHA256SUMS и не устанавливается сам. На Linux вне Flatpak это пакет службы rtrust-host."
@@ -225,17 +225,15 @@ impl App {
                 .on_press_maybe((!self.busy && newer).then_some(Message::Update(Action::Download))),
         ];
         #[cfg(target_os = "windows")]
-        {
-            view = view.push(
-                button("Установить обновление").on_press_maybe(
-                    (self.can_change_profiles()
-                        && !self.dirty
-                        && self.store_conflict.is_none()
-                        && self.updates.staged.is_some())
-                    .then_some(Message::Update(Action::Install)),
-                ),
-            );
-        }
+        let view = view.push(
+            button("Установить обновление").on_press_maybe(
+                (self.can_change_profiles()
+                    && !self.dirty
+                    && self.store_conflict.is_none()
+                    && self.updates.staged.is_some())
+                .then_some(Message::Update(Action::Install)),
+            ),
+        );
         view.spacing(8).into()
     }
 }
