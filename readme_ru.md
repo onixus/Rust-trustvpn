@@ -131,7 +131,7 @@ cargo clippy --workspace --all-targets --locked -- -D warnings
 | Linux | `python3 scripts/package-flatpak.py` | [Служба Linux](docs/linux-service.md) |
 | Android | `python3 scripts/build-android.py` | [Android](docs/android.md) |
 
-CI работает на Jenkins, см. [Jenkins](docs/jenkins.md). GUI запускайте от обычного пользователя. Для системного VPN нужна отдельно установленная привилегированная служба; сам Flatpak остаётся непривилегированным.
+CI работает на Jenkins, см. [Jenkins](docs/jenkins.md). GUI запускайте от обычного пользователя. Для системного VPN нужна отдельно установленная привилегированная служба; сам Flatpak остаётся непривилегированным. На CachyOS тот же native-клиент и служба собираются из исходников без Flatpak: [сборка на CachyOS](docs/cachyos.md).
 
 ## Использование
 
@@ -196,7 +196,7 @@ curl --socks5-hostname 127.0.0.1:1080 https://example.com
 - **Релизы:** [Записи релизов](docs/releases/) · [Приёмка пакетов](docs/package-acceptance.md) · [Secure updates](docs/secure-updates.md) · [Evidence](docs/evidence.md)
 - **Протоколы:** [HTTP/3](docs/http3.md) · [Hysteria 2](docs/hysteria2.md) · [AmneziaWG](docs/amneziawg.md) · [VLESS](docs/vless.md)
 - **Поведение подключения:** [Журнал событий](docs/diagnostics-journal.md) · [Наблюдения VPN](docs/vpn-observations.md) · [Системная диагностика](docs/system-diagnostics.md) · [Объяснение маршрута](docs/route-explain.md) · [Routing policy](docs/routing-policy.md) · [Failover](docs/failover.md) · [Recovery](docs/recovery.md) · [Always-on](docs/always-on.md) · [Desktop lifecycle](docs/desktop-lifecycle.md)
-- **Desktop:** [Desktop-приложения](docs/desktop-apps.md) · [Выбор UI](docs/ui-choices.md) · [Консольный клиент](docs/tui.md) · [Служба Windows](docs/windows-service.md) · [Системный VPN macOS](docs/macos-system.md) · [Служба Linux](docs/linux-service.md) · [Linux full tunnel](docs/linux-full-tunnel.md) · [Скриншоты](docs/screenshots/README.md)
+- **Desktop:** [Desktop-приложения](docs/desktop-apps.md) · [Выбор UI](docs/ui-choices.md) · [Консольный клиент](docs/tui.md) · [Служба Windows](docs/windows-service.md) · [Системный VPN macOS](docs/macos-system.md) · [Служба Linux](docs/linux-service.md) · [Linux full tunnel](docs/linux-full-tunnel.md) · [Сборка на CachyOS](docs/cachyos.md) · [Скриншоты](docs/screenshots/README.md)
 - **Mobile:** [Android](docs/android.md) · [iOS](docs/ios.md) · [Mobile flow observations](docs/mobile-flow-observations.md)
 - **Панель и управляемые профили:** [Обмен профилями](docs/portal.md) · [Profile API](docs/profile-api.md) · [Managed devices](docs/managed-devices.md) · [Access scope validation](docs/access-scope-validation.md)
 - **CI и лаборатории:** [Jenkins](docs/jenkins.md) · [Linux lab](docs/linux-lab.md) · [Linux acceptance](docs/linux-acceptance.md) · [Android на macOS](docs/android-macos.md) · [Восстановление macOS после сна](docs/macos-sleep-recovery-validation.md)

@@ -111,6 +111,8 @@ Development preview, 30 сентября 2026. Native-приложение ра�
 
 ## Установка и использование
 
+Сборка native-клиента без Flatpak на CachyOS: [cachyos.md](cachyos.md).
+
 Требуются Linux с systemd, iproute2 (`/usr/sbin/ip`), `/dev/net/tun` и сервер с поддержкой HTTP/2. Соберите `cargo build -p rtrust-tun -p rtrust-native --locked` либо используйте соответствующую архитектуре preview-сборку. Из корня проекта:
 
 ```sh
