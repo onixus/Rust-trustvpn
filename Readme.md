@@ -131,7 +131,7 @@ cargo clippy --workspace --all-targets --locked -- -D warnings
 | Linux | `python3 scripts/package-flatpak.py` | [Linux service](docs/linux-service.md) |
 | Android | `python3 scripts/build-android.py` | [Android](docs/android.md) |
 
-CI runs on Jenkins; see [Jenkins](docs/jenkins.md). Run the GUI as a normal desktop user. System VPN requires the privileged host service, installed separately; the Flatpak itself stays unprivileged.
+CI runs on Jenkins; see [Jenkins](docs/jenkins.md). Run the GUI as a normal desktop user. System VPN requires the privileged host service, installed separately; the Flatpak itself stays unprivileged. On CachyOS the same native client and service can be built from source without Flatpak: [CachyOS source build](docs/cachyos.md).
 
 ## Using the client
 
@@ -196,7 +196,7 @@ This repository contains the VPN clients, the client side of the portal integrat
 - **Releases:** [Release records](docs/releases/) · [Package acceptance](docs/package-acceptance.md) · [Secure updates](docs/secure-updates.md) · [Evidence](docs/evidence.md)
 - **Protocols:** [HTTP/3](docs/http3.md) · [Hysteria 2](docs/hysteria2.md) · [AmneziaWG](docs/amneziawg.md) · [VLESS](docs/vless.md)
 - **Connection behaviour:** [Event journal](docs/diagnostics-journal.md) · [VPN observations](docs/vpn-observations.md) · [System diagnostics](docs/system-diagnostics.md) · [Route explain](docs/route-explain.md) · [Routing policy](docs/routing-policy.md) · [Failover](docs/failover.md) · [Recovery](docs/recovery.md) · [Always-on](docs/always-on.md) · [Desktop lifecycle](docs/desktop-lifecycle.md)
-- **Desktop:** [Desktop apps](docs/desktop-apps.md) · [UI choices](docs/ui-choices.md) · [Terminal client](docs/tui.md) · [Windows service](docs/windows-service.md) · [macOS system VPN](docs/macos-system.md) · [Linux service](docs/linux-service.md) · [Linux full tunnel](docs/linux-full-tunnel.md) · [Screenshots](docs/screenshots/README.md)
+- **Desktop:** [Desktop apps](docs/desktop-apps.md) · [UI choices](docs/ui-choices.md) · [Terminal client](docs/tui.md) · [Windows service](docs/windows-service.md) · [macOS system VPN](docs/macos-system.md) · [Linux service](docs/linux-service.md) · [Linux full tunnel](docs/linux-full-tunnel.md) · [CachyOS source build](docs/cachyos.md) · [Screenshots](docs/screenshots/README.md)
 - **Mobile:** [Android](docs/android.md) · [iOS](docs/ios.md) · [Mobile flow observations](docs/mobile-flow-observations.md)
 - **Portal and managed profiles:** [Profile exchange](docs/portal.md) · [Profile API](docs/profile-api.md) · [Managed devices](docs/managed-devices.md) · [Access scope validation](docs/access-scope-validation.md)
 - **CI and labs:** [Jenkins](docs/jenkins.md) · [Linux lab](docs/linux-lab.md) · [Linux acceptance](docs/linux-acceptance.md) · [Android on macOS](docs/android-macos.md) · [macOS sleep recovery](docs/macos-sleep-recovery-validation.md)
