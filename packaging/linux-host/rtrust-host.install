@@ -32,7 +32,7 @@ pre_upgrade() { _rtrust_stop; }
 pre_remove() { _rtrust_stop; }
 post_install() {
     _rtrust_reload
-    echo 'Open R-TrustTunnel Service Setup from the desktop menu, then install/open the Flatpak.'
+    echo 'Open R-TrustTunnel Service Setup from the desktop menu, then open R-TrustTunnel.'
 }
 post_upgrade() {
     _rtrust_reload || return 1

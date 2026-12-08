@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Build an Arch host-service package; the unprivileged GUI remains a Flatpak."""
+"""Build an Arch package for the privileged host service. The GUI is separate."""
 import argparse
 import hashlib
 import pathlib
@@ -44,7 +44,7 @@ with tempfile.TemporaryDirectory(prefix='rtrust-host-package-') as directory:
     (work/'PKGBUILD').write_text(f'''pkgname=rtrust-host
 pkgver={version}
 pkgrel={args.pkgrel}
-pkgdesc='Privileged VPN service and desktop setup for R-TrustTunnel Flatpak'
+pkgdesc='Privileged VPN service and desktop setup for R-TrustTunnel'
 arch=('{arch}')
 license=('Apache-2.0')
 depends=('glibc' 'gcc-libs' 'systemd' 'iproute2' 'nftables' 'dbus' 'polkit' 'kdialog')

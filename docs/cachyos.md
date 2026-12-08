@@ -81,6 +81,17 @@ update-desktop-database "$HOME/.local/share/applications" 2>/dev/null || true
 
 Для всего компьютера `resolvectl status` должен выполняться успешно: без работающего `systemd-resolved` подключение этого режима отклоняется. Установщик сам не переключает системный DNS-менеджер. Подробности и границы режима: [linux-full-tunnel.md](linux-full-tunnel.md). Режим выбранных сетей описан в [linux-service.md](linux-service.md).
 
-Поиск обновления в Linux-клиенте по-прежнему ищет в релизе GitHub файл `R-TrustTunnel-Linux-x86_64.flatpak`, сверяет его с `SHA256SUMS` и скачивает. Установкой эта сборка из исходников через тот канал не заменяется.
+Поиск обновления в этой ветке по-прежнему предлагает Linux-клиенту файл `R-TrustTunnel-Linux-x86_64.flatpak`. Совпадение с `SHA256SUMS` не подменяет установленные бинарники и не запускает пакет.
 
-Pacman-пакет из `scripts/package-linux-host.py` упаковывает только привилегированную службу для GUI из Flatpak. На этой странице служба ставится собранным бинарником, а окно запускается напрямую.
+## Пакет Arch
+
+`scripts/package-linux-host.py` собирает только привилегированную службу: `rtrust-service`, unit-файлы, polkit, D-Bus policy и пункт «R-TrustTunnel Service Setup». Окна в пакете нет. После успешной настройки пункт больше не предлагает открыть Flatpak.
+
+Соберите пакет на Linux из уже собранного `target/release/rtrust-service`. `pkgrel` — номер сборки пакета, не часть версии приложения:
+
+```sh
+python3 scripts/package-linux-host.py --pkgrel 3
+sudo pacman -U dist/rtrust-host-0.7.1-3-x86_64.pkg.tar.zst
+```
+
+`pacman -U` заменяет службу, поставленную `install-linux-service.sh`, если оба пишут `/usr/libexec/rtrust/rtrust-service`. Пока есть `/run/rtrust/full.json`, `/run/rtrust/lease.json` или `/var/lib/rtrust/always-on.rtrust`, обновление пакета обязано прерваться и не менять бинарник. Окно по-прежнему запускается отдельно, без `sudo`.
