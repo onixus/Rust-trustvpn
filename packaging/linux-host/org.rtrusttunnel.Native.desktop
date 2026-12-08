@@ -1,0 +1,10 @@
+[Desktop Entry]
+Type=Application
+Name=R-TrustTunnel
+Comment=TrustTunnel VPN profile manager
+Exec=/usr/bin/rtrust-native %U
+Icon=org.rtrusttunnel.Native
+Terminal=false
+Categories=Network;Security;
+MimeType=x-scheme-handler/tt;x-scheme-handler/hy2;x-scheme-handler/hysteria2;x-scheme-handler/vless;
+StartupNotify=true

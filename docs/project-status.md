@@ -28,7 +28,7 @@ workspace — 0.7.1 / 70005; отдельных iOS assets после v0.5.0 н�
 
 Опубликованный Latest — [v0.7.1](https://github.com/onixus/Rust-trustvpn/releases/tag/v0.7.1)
 (23 ноября 2026, 12:54 UTC, `55bc488`): Windows installer, macOS UI Choices DMG,
-Linux Native/WebView/Both Flatpak и `rtrust-host-0.7.1-46`, Android APK,
+Linux: опубликованные Flatpak и `rtrust-host-0.7.1-46`; окно и служба вместе — `rtrust-host-0.7.1-5` ([установка](linux-service.md)). Android APK,
 SHA256SUMS и source identity/manifest (12 assets). Предыдущий стабильный —
 [v0.7.0](releases/v0.7.0.md). Android TV опубликован отдельно как pre-release
 `v0.7.1-tv.3` (22 ноября 2026, 21:23 UTC). Наличие assets сверено через GitHub

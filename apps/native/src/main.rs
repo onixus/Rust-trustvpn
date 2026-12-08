@@ -14,6 +14,7 @@ mod intent;
 #[cfg(target_os = "macos")]
 mod open_url;
 mod portal;
+mod qr;
 #[cfg(test)]
 mod socks_e2e_tests;
 mod socks_recovery;
@@ -314,6 +315,10 @@ struct App {
     profile_query: String,
     /// Last failed connect/disconnect, shown as the red state until the next attempt.
     last_error: Option<String>,
+    qr_camera: bool,
+    qr_preview: Option<iced::widget::image::Handle>,
+    qr_seen: String,
+    qr_window: Option<iced::window::Id>,
 }
 #[derive(Clone)]
 enum Message {
@@ -342,6 +347,14 @@ enum Message {
     Navigate(Page),
     Edit(text_editor::Action),
     PickFile,
+    PickQr,
+    QrCamera(bool),
+    QrOpened(Result<(), String>),
+    QrWindow(iced::window::Id),
+    WindowClosed(iced::window::Id),
+    QrFrame(Result<qr::Frame, String>),
+    QrPoll,
+    QrText(Result<Option<String>, String>),
     Imported(Box<std::result::Result<Option<Profile>, String>>),
     Parse,
     Accept,
@@ -419,7 +432,10 @@ impl std::fmt::Debug for Message {
     }
 }
 impl App {
-    fn view_window(&self, _: iced::window::Id) -> Element<'_, Message> {
+    fn view_window(&self, id: iced::window::Id) -> Element<'_, Message> {
+        if self.qr_window == Some(id) {
+            return ui::qr_window(self.tokens(), self.qr_preview.clone(), &self.status);
+        }
         self.view()
     }
     fn boot() -> (Self, Task<Message>) {
@@ -498,6 +514,10 @@ impl App {
             window_width: 1180.0,
             profile_query: String::new(),
             last_error: None,
+            qr_camera: false,
+            qr_preview: None,
+            qr_seen: String::new(),
+            qr_window: None,
         };
         ui::remember_dark(app.dark());
         let args: Vec<_> = std::env::args_os().skip(1).collect();
@@ -656,6 +676,28 @@ impl App {
     }
     fn current(&self) -> Option<&Profile> {
         self.profiles.get(self.selected)
+    }
+    fn stop_qr(&mut self) -> Task<Message> {
+        self.qr_camera = false;
+        self.qr_preview = None;
+        self.qr_seen.clear();
+        qr::close();
+        self.qr_window
+            .take()
+            .map(iced::window::close)
+            .unwrap_or(Task::none())
+    }
+    fn accept_qr(&mut self, raw: String) -> Task<Message> {
+        let close = self.stop_qr();
+        if let Some((origin, code)) = qr::enrollment(&raw) {
+            self.page = Page::Portal;
+            self.status =
+                "Приглашение панели прочитано. Проверьте адрес и подтвердите подключение.".into();
+            let _ = self.portal_update(portal::Action::Url(origin));
+            return Task::batch([close, self.portal_update(portal::Action::Code(code))]);
+        }
+        self.apply_import(Profile::import(&raw).map(Some).map_err(|e| e.to_string()));
+        close
     }
     fn apply_import(&mut self, result: std::result::Result<Option<Profile>, String>) {
         self.busy = false;
@@ -1347,16 +1389,108 @@ impl App {
                 }
             }
             Message::Navigate(page) if !self.busy || page.reachable_while_busy() => {
+                let close_qr = if page != Page::Import {
+                    self.stop_qr()
+                } else {
+                    Task::none()
+                };
                 self.page = page;
                 self.confirm_delete = false;
                 self.confirm_replace = false;
                 self.consent = false;
+                if page == Page::Updates && self.github_unchecked() && !self.busy {
+                    return Task::batch([
+                        close_qr,
+                        self.updates_update(updates::Action::GithubCheck),
+                    ]);
+                }
+                return close_qr;
             }
             Message::Edit(action) if !self.busy => {
                 self.input.perform(action);
                 self.preview = None;
                 self.confirm_replace = false;
             }
+            Message::PickQr if !self.busy => {
+                let close_qr = self.stop_qr();
+                self.busy = true;
+                let pick = Task::perform(
+                    async {
+                        let Some(file) = rfd::AsyncFileDialog::new()
+                            .add_filter("QR image", &["png", "jpg", "jpeg", "webp", "gif", "bmp"])
+                            .pick_file()
+                            .await
+                        else {
+                            return Ok(None);
+                        };
+                        let path = file.path().to_path_buf();
+                        tokio::task::spawn_blocking(move || qr::from_file(path))
+                            .await
+                            .map_err(|_| "Не удалось прочитать изображение".to_owned())?
+                            .map(Some)
+                    },
+                    Message::QrText,
+                );
+                return Task::batch([close_qr, pick]);
+            }
+            Message::QrCamera(on) if !self.busy => {
+                if !on {
+                    return self.stop_qr();
+                } else if !self.qr_camera && self.qr_window.is_none() {
+                    self.qr_seen.clear();
+                    self.status = "Открываю камеру…".into();
+                    let open = Task::perform(
+                        async {
+                            tokio::task::spawn_blocking(qr::open)
+                                .await
+                                .unwrap_or_else(|_| Err("Камера недоступна".into()))
+                        },
+                        Message::QrOpened,
+                    );
+                    let window = iced::window::open(iced::window::Settings {
+                        size: iced::Size::new(520.0, 640.0),
+                        min_size: Some(iced::Size::new(420.0, 520.0)),
+                        exit_on_close_request: false,
+                        ..window_settings()
+                    })
+                    .1
+                    .map(Message::QrWindow);
+                    return Task::batch([open, window]);
+                }
+            }
+            Message::QrWindow(id) => self.qr_window = Some(id),
+            Message::WindowClosed(id) if self.qr_window == Some(id) => return self.stop_qr(),
+            Message::WindowClosed(_) => return self.update(Message::CloseRequested),
+            Message::QrOpened(result) => match result {
+                Ok(()) => {
+                    self.qr_camera = true;
+                    self.page = Page::Import;
+                    self.status =
+                        "Наведите камеру на один QR-код. Подключение само не начнётся.".into();
+                }
+                Err(error) => {
+                    self.status = error.clone();
+                    let _ = self.stop_qr();
+                    self.status = error;
+                }
+            },
+            Message::QrPoll if self.qr_camera => {
+                if let Some(frame) = qr::poll() {
+                    return self.update(Message::QrFrame(frame));
+                }
+            }
+            Message::QrFrame(result) => match result {
+                Ok(frame) => {
+                    if let Some(text) = frame.text.clone() {
+                        if self.qr_seen == text {
+                            return self.accept_qr(text);
+                        }
+                        self.qr_seen = text;
+                    }
+                    self.qr_preview = Some(frame.preview);
+                }
+                Err(error) => self.status = error,
+            },
             Message::PickFile if !self.busy => {
                 self.busy = true;
                 return Task::perform(
@@ -1389,6 +1523,14 @@ impl App {
                     },
                     |r| Message::Imported(Box::new(r)),
                 );
+            }
+            Message::QrText(result) => {
+                self.busy = false;
+                match result {
+                    Ok(Some(raw)) => return self.accept_qr(raw),
+                    Ok(None) => {}
+                    Err(error) => self.status = error,
+                }
             }
             Message::Imported(result) => self.apply_import(*result),
             Message::Parse if !self.busy => {
@@ -2153,7 +2295,7 @@ impl App {
     fn subscription(&self) -> iced::Subscription<Message> {
         iced::Subscription::batch([
             iced::window::open_events().map(Message::TrayInit),
-            iced::window::close_requests().map(|_| Message::CloseRequested),
+            iced::window::close_requests().map(Message::WindowClosed),
             // A window restored by the OS (not through the tray) counts again.
             iced::event::listen_with(|event, _, _| {
                 matches!(event, iced::Event::Window(iced::window::Event::Focused))
@@ -2162,6 +2304,11 @@ impl App {
             iced::window::resize_events().map(|(_, size)| Message::Resized(size.width)),
             iced::system::theme_changes().map(Message::SystemTheme),
             iced::time::every(std::time::Duration::from_millis(250)).map(|_| Message::Tick),
+            if self.qr_camera {
+                iced::time::every(std::time::Duration::from_millis(33)).map(|_| Message::QrPoll)
+            } else {
+                iced::Subscription::none()
+            },
         ])
     }
 

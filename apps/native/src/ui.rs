@@ -211,8 +211,8 @@ pub(super) const LIGHT_TOKENS: Tokens = Tokens {
     field: rgba(0xFFFFFF, 0.8),
     rule: rgba(0x0E1726, 0.08),
     empty: rgb(0x8C97A8),
-    side: rgba(0xFFFFFF, 0.4),
-    nav_active: rgba(0xFFFFFF, 0.85),
+    side: rgb(0xF7F9FC),
+    nav_active: rgb(0xDCE6F5),
     link: rgb(0x1F6FE0),
     blue: rgb(0x1F6FE0),
     on_blue: rgb(0xFFFFFF),
@@ -987,6 +987,54 @@ pub(super) enum Kind {
     Danger,
     Ghost,
 }
+pub(super) fn qr_window<'a>(
+    tk: Tokens,
+    preview: Option<iced::widget::image::Handle>,
+    status: &'a str,
+) -> Element<'a, Message> {
+    let picture: Element<'a, Message> = if let Some(handle) = preview {
+        iced::widget::image(handle)
+            .width(Length::Fill)
+            .height(Length::Fill)
+            .into()
+    } else {
+        container(text(t("Жду кадр камеры…", "Waiting for the camera…")).size(16))
+            .width(Length::Fill)
+            .height(Length::Fill)
+            .align_x(iced::Alignment::Center)
+            .align_y(iced::Alignment::Center)
+            .into()
+    };
+    container(
+        column![
+            text(t("Сканер QR", "QR scanner")).size(22).font(BOLD),
+            container(picture)
+                .width(Length::Fill)
+                .height(Length::Fill)
+                .style(move |_| container::Style {
+                    background: Some(tk.card.into()),
+                    border: iced::Border {
+                        color: tk.stroke,
+                        width: 1.0,
+                        radius: 16.0.into(),
+                    },
+                    ..Default::default()
+                }),
+            text(status).size(13),
+            pill(
+                tk,
+                Kind::Chip,
+                text(t("Закрыть", "Close")).size(14).font(BOLD)
+            )
+            .on_press(Message::QrCamera(false)),
+        ]
+        .spacing(12),
+    )
+    .padding(16)
+    .width(Length::Fill)
+    .height(Length::Fill)
+    .into()
+}
 pub(super) fn pill<'a>(
     tk: Tokens,
     kind: Kind,
@@ -1415,6 +1463,7 @@ impl App {
         ]
         .spacing(4)
         .width(232)
+        .height(Length::Fill)
         .padding([20, 14]);
         let items = vec![
             (t("Главная", "Home"), Page::Home),
@@ -1427,23 +1476,34 @@ impl App {
         ];
         for (label, page) in items {
             let selected = active_page == page;
+            let idle = tk.side;
+            let hover = if tk.dark { tk.chip } else { rgb(0xE7EDF6) };
+            let active = tk.nav_active;
             nav = nav.push(
                 buttons::Button::new(text(label).size(14).font(BOLD))
                     .width(Length::Fill)
                     .padding([12, 14])
-                    .style(move |_, status| buttons::Style {
-                        background: (selected
-                            || matches!(
-                                status,
-                                buttons::Status::Hovered | buttons::Status::Pressed
-                            ))
-                        .then_some(if selected { tk.nav_active } else { tk.chip }.into()),
-                        text_color: if selected { tk.text } else { tk.muted },
-                        border: iced::Border {
-                            radius: 14.0.into(),
+                    .style(move |_, status| {
+                        let hot =
+                            matches!(status, buttons::Status::Hovered | buttons::Status::Pressed);
+                        buttons::Style {
+                            background: Some(
+                                (if selected {
+                                    active
+                                } else if hot {
+                                    hover
+                                } else {
+                                    idle
+                                })
+                                .into(),
+                            ),
+                            text_color: if selected { tk.text } else { tk.muted },
+                            border: iced::Border {
+                                radius: 14.0.into(),
+                                ..Default::default()
+                            },
                             ..Default::default()
-                        },
-                        ..Default::default()
+                        }
                     })
                     .on_press(Message::Navigate(page)),
             );
@@ -1475,7 +1535,7 @@ impl App {
         })
         .on_press(Message::Navigate(Page::Home));
         let nav = nav
-            .push(Space::new().height(Length::Fill))
+            .push(Space::new().height(Length::Fill).width(Length::Fill))
             .push(state_card)
             .push(
                 pill(
@@ -1493,6 +1553,7 @@ impl App {
             );
         let sidebar = container(nav)
             .height(Length::Fill)
+            .clip(true)
             .style(move |_| container::Style {
                 background: Some(tk.side.into()),
                 text_color: Some(tk.text),
@@ -1561,7 +1622,8 @@ impl App {
         );
         let window = container(row![sidebar, edge, main.width(Length::Fill)])
             .width(Length::Fill)
-            .height(Length::Fill);
+            .height(Length::Fill)
+            .clip(true);
         if tk.dark {
             return window.into();
         }
@@ -2439,7 +2501,44 @@ impl App {
             ]
             .spacing(10),
         );
-        let left = column![file, paste, portal].spacing(14).width(Length::Fill);
+        let scan_body = column![
+            caps(tk, t("QR-код", "QR code")),
+            muted(
+                tk,
+                t(
+                    "Камера или файл с изображением. Импорт только показывает профиль, VPN не включается.",
+                    "Camera or an image file. Import only previews the profile and does not connect.",
+                ),
+            ),
+            row![
+                pill(
+                    tk,
+                    Kind::Primary,
+                    text(t("Сканировать камерой", "Scan with camera"))
+                        .size(14)
+                        .font(BOLD)
+                )
+                .on_press_maybe((!self.busy && !self.qr_camera).then_some(Message::QrCamera(true))),
+                pill(
+                    tk,
+                    Kind::Chip,
+                    text(t("Остановить", "Stop")).size(14).font(BOLD)
+                )
+                .on_press_maybe(self.qr_camera.then_some(Message::QrCamera(false))),
+                pill(
+                    tk,
+                    Kind::Chip,
+                    text(t("QR из файла", "QR from file")).size(14).font(BOLD)
+                )
+                .on_press_maybe((!self.busy).then_some(Message::PickQr))
+            ]
+            .spacing(8)
+        ]
+        .spacing(8);
+        let scan = card(tk, scan_body).padding(16);
+        let left = column![scan, file, paste, portal]
+            .spacing(14)
+            .width(Length::Fill);
         let mut preview = column![caps(tk, t("Предпросмотр импорта", "Import preview"))].spacing(4);
         match &self.preview {
             None => {
