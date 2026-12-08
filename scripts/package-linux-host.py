@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Build an Arch host-service package; the unprivileged GUI remains a Flatpak."""
+"""Build an Arch package with the privileged service and the desktop window."""
 import argparse
 import hashlib
 import pathlib
@@ -13,13 +13,17 @@ import tomllib
 ROOT = pathlib.Path(__file__).resolve().parents[1]
 parser = argparse.ArgumentParser()
 parser.add_argument('--binary', type=pathlib.Path, default=ROOT/'target/release/rtrust-service')
+parser.add_argument('--gui', type=pathlib.Path, default=ROOT/'target/release/rtrust-native')
 parser.add_argument('--pkgrel', type=int, default=1)
 args = parser.parse_args()
 assert platform.system() == 'Linux' and args.pkgrel > 0
 arch = platform.machine()
 assert arch in ('x86_64', 'aarch64')
-header = args.binary.read_bytes()[:20]
-assert header[:6] == b'\x7fELF\x02\x01' and struct.unpack_from('<H', header, 18)[0] == {'x86_64':62,'aarch64':183}[arch]
+def elf(path):
+    header = path.read_bytes()[:20]
+    assert header[:6] == b'\x7fELF\x02\x01' and struct.unpack_from('<H', header, 18)[0] == {'x86_64':62,'aarch64':183}[arch], path
+elf(args.binary)
+elf(args.gui)
 version = tomllib.loads((ROOT/'Cargo.toml').read_text())['workspace']['package']['version']
 output = ROOT/'dist'; output.mkdir(exist_ok=True)
 with tempfile.TemporaryDirectory(prefix='rtrust-host-package-') as directory:
@@ -29,6 +33,9 @@ with tempfile.TemporaryDirectory(prefix='rtrust-host-package-') as directory:
         target = files/destination; target.parent.mkdir(parents=True, exist_ok=True)
         shutil.copyfile(source, target); target.chmod(mode)
     copy(args.binary, 'usr/libexec/rtrust/rtrust-service', 0o755)
+    copy(args.gui, 'usr/bin/rtrust-native', 0o755)
+    copy(ROOT/'packaging/linux-host/org.rtrusttunnel.Native.desktop', 'usr/share/applications/org.rtrusttunnel.Native.desktop')
+    copy(ROOT/'packaging/branding/icon.svg', 'usr/share/icons/hicolor/scalable/apps/org.rtrusttunnel.Native.svg')
     for name in ('setup','enable-service','package-guard'):
         copy(ROOT/'packaging/linux-host'/name, 'usr/libexec/rtrust/'+name, 0o755)
     copy(ROOT/'packaging/linux-host/org.rtrusttunnel.HostSetup.desktop', 'usr/share/applications/org.rtrusttunnel.HostSetup.desktop')
@@ -44,10 +51,10 @@ with tempfile.TemporaryDirectory(prefix='rtrust-host-package-') as directory:
     (work/'PKGBUILD').write_text(f'''pkgname=rtrust-host
 pkgver={version}
 pkgrel={args.pkgrel}
-pkgdesc='Privileged VPN service and desktop setup for R-TrustTunnel Flatpak'
+pkgdesc='R-TrustTunnel desktop window and privileged VPN service'
 arch=('{arch}')
 license=('Apache-2.0')
-depends=('glibc' 'gcc-libs' 'systemd' 'iproute2' 'nftables' 'dbus' 'polkit' 'kdialog')
+depends=('glibc' 'gcc-libs' 'systemd' 'iproute2' 'nftables' 'dbus' 'polkit' 'kdialog' 'vulkan-icd-loader')
 install=rtrust-host.install
 options=('!strip' '!debug')
 package() {{ cp -a "$startdir/files/." "$pkgdir/"; }}
