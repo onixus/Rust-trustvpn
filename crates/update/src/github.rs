@@ -27,6 +27,8 @@ pub struct AssetKind {
     /// Stable name for logs and UI, never a path.
     pub id: &'static str,
     names: &'static [&'static str],
+    /// Linux native build: the Arch host package, whose release name includes pkgrel.
+    host: bool,
 }
 
 /// Native GUI and the terminal client share the desktop package of this OS.
@@ -39,6 +41,7 @@ pub fn native_kind() -> AssetKind {
             "linux" => &["R-TrustTunnel-Linux-x86_64.flatpak"],
             _ => &[],
         },
+        host: false,
     }
 }
 pub fn webview_kind() -> AssetKind {
@@ -50,19 +53,42 @@ pub fn webview_kind() -> AssetKind {
             "linux" => &["R-TrustTunnel-Linux-x86_64-webview.flatpak"],
             _ => &[],
         },
+        host: false,
     }
 }
 pub const ANDROID: AssetKind = AssetKind {
     id: "android",
     names: &["R-TrustTunnel-Android.apk"],
+    host: false,
 };
 /// No installable iOS asset is published. The lookup says so instead of
 /// offering a stale device archive.
 pub const IOS: AssetKind = AssetKind {
     id: "ios",
     names: &[],
+    host: false,
 };
 
+/// Outside Flatpak the Linux desktop update is the Arch host package.
+/// Its filename carries the Jenkins pkgrel, so it cannot be a fixed string.
+fn kind_for_desktop() -> AssetKind {
+    let mut kind = native_kind();
+    if std::env::consts::OS == "linux" && std::env::var_os("FLATPAK_ID").is_none() {
+        kind.names = &[];
+        kind.host = true;
+    }
+    kind
+}
+fn host_package(name: &str) -> bool {
+    let suffix = match std::env::consts::ARCH {
+        "x86_64" => "-x86_64.pkg.tar.",
+        "aarch64" => "-aarch64.pkg.tar.",
+        _ => return false,
+    };
+    name.starts_with("rtrust-host-")
+        && name.contains(suffix)
+        && (name.ends_with("pkg.tar.zst") || name.ends_with("pkg.tar.gz"))
+}
 /// The package this binary should offer. Service and helper binaries are not apps.
 pub fn kind_for_current_app() -> Option<AssetKind> {
     match std::env::consts::OS {
@@ -70,7 +96,7 @@ pub fn kind_for_current_app() -> Option<AssetKind> {
         "ios" => Some(IOS),
         _ => match option_env!("CARGO_PKG_NAME") {
             Some("rtrust-webview") => Some(webview_kind()),
-            Some("rtrust-tui") | Some("rtrust-native") => Some(native_kind()),
+            Some("rtrust-tui") | Some("rtrust-native") => Some(kind_for_desktop()),
             _ => None,
         },
     }
@@ -302,15 +328,34 @@ pub async fn check(kind: AssetKind) -> Result<ReleaseInfo, String> {
     let sums = String::from_utf8(get_bytes(&sums_url, MAX_SUMS).await?)
         .map_err(|_| "SHA256SUMS не является текстом")?;
     let sums = parse_sums(&sums);
+    let listed = |name: &str, size: u64, sha256: String, tag: &str| {
+        Some(ListedAsset {
+            name: name.to_string(),
+            size,
+            sha256,
+            url: asset_url(tag, name).ok()?,
+        })
+    };
     let chosen = kind.names.iter().copied().find_map(|name| {
         let file = release.assets.iter().find(|a| a.name == name)?;
         let sha256 = sums.iter().find(|(n, _)| n == name)?.1.clone();
-        Some(ListedAsset {
-            name: name.to_string(),
-            size: file.size,
-            sha256,
-            url: asset_url(&release.tag_name, name).ok()?,
-        })
+        listed(name, file.size, sha256, &release.tag_name)
+    }).or_else(|| {
+        if !kind.host {
+            return None;
+        }
+        let prefer = |name: &str| if name.ends_with(".pkg.tar.zst") { 0 } else { 1 };
+        let mut found: Vec<_> = release
+            .assets
+            .iter()
+            .filter(|a| host_package(&a.name))
+            .filter_map(|file| {
+                let sha256 = sums.iter().find(|(n, _)| n == &file.name)?.1.clone();
+                listed(&file.name, file.size, sha256, &release.tag_name)
+            })
+            .collect();
+        found.sort_by_key(|asset| prefer(&asset.name));
+        found.into_iter().next()
     });
     Ok(info(release, chosen, None))
 }
@@ -397,6 +442,15 @@ mod tests {
             "windows" => assert!(name.contains("Windows")),
             "linux" => assert!(name.ends_with(".flatpak")),
             _ => assert!(names.is_empty()),
+        }
+        if std::env::consts::OS == "linux" {
+            assert!(
+                host_package("rtrust-host-0.7.1-46-x86_64.pkg.tar.gz")
+                    == (std::env::consts::ARCH == "x86_64")
+            );
+            assert!(!host_package(
+                "rtrust-host-0.7.1-46-x86_64.pkg.tar.gz.sha256"
+            ));
         }
     }
 

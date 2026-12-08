@@ -183,6 +183,9 @@ impl App {
         }
         Task::none()
     }
+    pub(super) fn github_unchecked(&self) -> bool {
+        self.updates.github.status.is_empty()
+    }
     pub(super) fn updates_view(&self) -> Element<'_, Message> {
         let newer = self
             .updates
@@ -195,8 +198,24 @@ impl App {
             .release
             .as_ref()
             .is_some_and(|r| r.newer && r.asset.is_some());
-        let mut view = column![
-            text("Обновление клиента и службы").size(18),
+        let view = column![
+            text("Релизы GitHub").size(18),
+            text("Последний стабильный релиз. Пакет сверяется с SHA256SUMS и не устанавливается сам. На Linux вне Flatpak это пакет службы rtrust-host."),
+            text(&self.updates.github.status),
+            button("Проверить GitHub")
+                .on_press_maybe((!self.busy).then_some(Message::Update(Action::GithubCheck))),
+            button("Скачать проверенный пакет").on_press_maybe(
+                (!self.busy && github_newer).then_some(Message::Update(Action::GithubDownload)),
+            ),
+            button("Открыть страницу релиза").on_press_maybe(
+                self.updates
+                    .github
+                    .release
+                    .as_ref()
+                    .is_some_and(|r| !r.page.is_empty())
+                    .then_some(Message::Update(Action::GithubOpen)),
+            ),
+            text("Подписанный канал").size(16),
             text(&self.updates.status),
             button("Проверить обновления")
                 .on_press_maybe((!self.busy).then_some(Message::Update(Action::Check))),
@@ -215,28 +234,6 @@ impl App {
                 ),
             );
         }
-        #[cfg(not(target_os = "windows"))]
-        let _ = newer;
-        view = view.push(text("Релизы GitHub").size(16));
-        view = view.push(text("SHA256SUMS не подписан. Совпадение хеша не заменяет канал обновлений и не устанавливает пакет."));
-        view = view.push(text(&self.updates.github.status));
-        view = view.push(
-            button("Проверить GitHub")
-                .on_press_maybe((!self.busy).then_some(Message::Update(Action::GithubCheck))),
-        );
-        view = view.push(button("Скачать проверенный пакет").on_press_maybe(
-            (!self.busy && github_newer).then_some(Message::Update(Action::GithubDownload)),
-        ));
-        view = view.push(
-            button("Открыть страницу релиза").on_press_maybe(
-                self.updates
-                    .github
-                    .release
-                    .as_ref()
-                    .is_some_and(|r| !r.page.is_empty())
-                    .then_some(Message::Update(Action::GithubOpen)),
-            ),
-        );
         view.spacing(8).into()
     }
 }

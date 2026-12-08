@@ -15,10 +15,13 @@ rtrust-store.workspace = true
 rtrust-control.workspace = true
 tokio.workspace = true
 zeroize.workspace = true
-iced = { version = "0.14", default-features = false, features = ["image-without-codecs", "tiny-skia", "tokio", "wayland"] }
+iced = { version = "0.14", default-features = false, features = ["image-without-codecs", "tokio"] }
+rxing = { version = "0.7.1", default-features = false, features = ["image"] }
 rfd = "0.17"
 directories = "6"
 url = "2"
+serde.workspace = true
+serde_json.workspace = true
 
 [target.'cfg(any(target_os = "windows", target_os = "macos"))'.dependencies]
 tray-icon = { version = "0.26", default-features = false }
@@ -28,9 +31,13 @@ iced = { version = "0.14", default-features = false, features = ["image-without-
 objc2 = "0.6"
 objc2-foundation = { version = "0.3", default-features = false, features = ["std", "NSString"] }
 [target.'cfg(target_os = "windows")'.dependencies]
+iced = { version = "0.14", default-features = false, features = ["image-without-codecs", "tiny-skia", "tokio"] }
 winreg = "0.56"
 [target.'cfg(target_os = "linux")'.dependencies]
+iced = { version = "0.14", default-features = false, features = ["image-without-codecs", "wgpu", "tokio", "wayland"] }
 ksni = { version = "0.3.6", features = ["blocking"] }
+v4l = "0.14"
+image = { version = "0.25", default-features = false, features = ["jpeg"] }
 
 [dev-dependencies]
 tempfile.workspace = true
