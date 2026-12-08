@@ -96,7 +96,6 @@ mod camera {
     use v4l::{Device, FourCC};
 
     enum Job {
-        Grab(std::sync::mpsc::Sender<Result<Frame, String>>),
         Stop,
     }
     static JOBS: std::sync::Mutex<Option<std::sync::mpsc::Sender<Job>>> =
@@ -129,7 +128,7 @@ mod camera {
             .ok_or("Кадр камеры слишком большой")?;
         if width == 0
             || height == 0
-            || width % 2 != 0
+            || !width.is_multiple_of(2)
             || src.len() < pixels * 2
             || pixels > 2_000_000
         {
@@ -137,12 +136,12 @@ mod camera {
         }
         let step = ((width.max(height) / 640).max(1)) as usize;
         let mut rgba = Vec::with_capacity((pixels / step / step) * 4);
-        for (i, pair) in src[..pixels * 2].chunks_exact(4).enumerate() {
+        for (i, pair) in src[..pixels * 2].as_chunks::<4>().0.iter().enumerate() {
             let [y0, u, y1, v] = [pair[0], pair[1], pair[2], pair[3]];
             for (offset, y) in [(0, y0), (1, y1)] {
                 let x = i * 2 + offset;
                 let row = x / width as usize;
-                if x % step == 0 && row % step == 0 {
+                if x.is_multiple_of(step) && row.is_multiple_of(step) {
                     let [r, g, b] = yuv_pixel(y, u, v);
                     rgba.extend_from_slice(&[r, g, b, 255]);
                 }
@@ -184,12 +183,12 @@ mod camera {
         let step = ((width.max(height) / 480).max(1)) as usize;
         let mut rgba = Vec::new();
         let mut luma = vec![0u8; pixels];
-        for (i, pixel) in src[..pixels * 3].chunks_exact(3).enumerate() {
+        for (i, pixel) in src[..pixels * 3].as_chunks::<3>().0.iter().enumerate() {
             let [r, g, b] = [pixel[0], pixel[1], pixel[2]];
             luma[i] = ((r as u16 * 30 + g as u16 * 59 + b as u16 * 11) / 100) as u8;
             let x = i % width as usize;
             let y = i / width as usize;
-            if x % step == 0 && y % step == 0 {
+            if x.is_multiple_of(step) && y.is_multiple_of(step) {
                 rgba.extend_from_slice(&[r, g, b, 255]);
             }
         }
@@ -230,11 +229,13 @@ mod camera {
             format.width = 640;
             format.height = 480;
             format.fourcc = FourCC::new(code);
-            if let Ok(set) = dev.set_format(&format) {
-                if set.fourcc.repr == *code && set.width > 0 && set.height > 0 {
-                    chosen = Some(set);
-                    break;
-                }
+            if let Ok(set) = dev.set_format(&format)
+                && set.fourcc.repr == *code
+                && set.width > 0
+                && set.height > 0
+            {
+                chosen = Some(set);
+                break;
             }
         }
         let format = chosen.ok_or("Камера не отдала YUYV или MJPEG")?;

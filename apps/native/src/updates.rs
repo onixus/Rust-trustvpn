@@ -198,7 +198,7 @@ impl App {
             .release
             .as_ref()
             .is_some_and(|r| r.newer && r.asset.is_some());
-        let view = column![
+        let mut view = column![
             text("Релизы GitHub").size(18),
             text(
                 "Последний стабильный релиз. Пакет сверяется с SHA256SUMS и не устанавливается сам. На Linux вне Flatpak это пакет службы rtrust-host."

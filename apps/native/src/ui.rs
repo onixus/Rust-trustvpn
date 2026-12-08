@@ -2501,7 +2501,7 @@ impl App {
             ]
             .spacing(10),
         );
-        let mut scan_body = column![
+        let scan_body = column![
             caps(tk, t("QR-код", "QR code")),
             muted(
                 tk,

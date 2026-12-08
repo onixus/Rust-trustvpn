@@ -2304,11 +2304,11 @@ impl App {
             iced::window::resize_events().map(|(_, size)| Message::Resized(size.width)),
             iced::system::theme_changes().map(Message::SystemTheme),
             iced::time::every(std::time::Duration::from_millis(250)).map(|_| Message::Tick),
-            self.qr_camera
-                .then(|| {
-                    iced::time::every(std::time::Duration::from_millis(33)).map(|_| Message::QrPoll)
-                })
-                .unwrap_or(iced::Subscription::none()),
+            if self.qr_camera {
+                iced::time::every(std::time::Duration::from_millis(33)).map(|_| Message::QrPoll)
+            } else {
+                iced::Subscription::none()
+            },
         ])
     }
 
