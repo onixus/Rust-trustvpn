@@ -200,7 +200,9 @@ impl App {
             .is_some_and(|r| r.newer && r.asset.is_some());
         let view = column![
             text("Релизы GitHub").size(18),
-            text("Последний стабильный релиз. Пакет сверяется с SHA256SUMS и не устанавливается сам. На Linux вне Flatpak это пакет службы rtrust-host."),
+            text(
+                "Последний стабильный релиз. Пакет сверяется с SHA256SUMS и не устанавливается сам. На Linux вне Flatpak это пакет службы rtrust-host."
+            ),
             text(&self.updates.github.status),
             button("Проверить GitHub")
                 .on_press_maybe((!self.busy).then_some(Message::Update(Action::GithubCheck))),

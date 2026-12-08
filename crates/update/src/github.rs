@@ -336,27 +336,32 @@ pub async fn check(kind: AssetKind) -> Result<ReleaseInfo, String> {
             url: asset_url(tag, name).ok()?,
         })
     };
-    let chosen = kind.names.iter().copied().find_map(|name| {
-        let file = release.assets.iter().find(|a| a.name == name)?;
-        let sha256 = sums.iter().find(|(n, _)| n == name)?.1.clone();
-        listed(name, file.size, sha256, &release.tag_name)
-    }).or_else(|| {
-        if !kind.host {
-            return None;
-        }
-        let prefer = |name: &str| if name.ends_with(".pkg.tar.zst") { 0 } else { 1 };
-        let mut found: Vec<_> = release
-            .assets
-            .iter()
-            .filter(|a| host_package(&a.name))
-            .filter_map(|file| {
-                let sha256 = sums.iter().find(|(n, _)| n == &file.name)?.1.clone();
-                listed(&file.name, file.size, sha256, &release.tag_name)
-            })
-            .collect();
-        found.sort_by_key(|asset| prefer(&asset.name));
-        found.into_iter().next()
-    });
+    let chosen = kind
+        .names
+        .iter()
+        .copied()
+        .find_map(|name| {
+            let file = release.assets.iter().find(|a| a.name == name)?;
+            let sha256 = sums.iter().find(|(n, _)| n == name)?.1.clone();
+            listed(name, file.size, sha256, &release.tag_name)
+        })
+        .or_else(|| {
+            if !kind.host {
+                return None;
+            }
+            let prefer = |name: &str| if name.ends_with(".pkg.tar.zst") { 0 } else { 1 };
+            let mut found: Vec<_> = release
+                .assets
+                .iter()
+                .filter(|a| host_package(&a.name))
+                .filter_map(|file| {
+                    let sha256 = sums.iter().find(|(n, _)| n == &file.name)?.1.clone();
+                    listed(&file.name, file.size, sha256, &release.tag_name)
+                })
+                .collect();
+            found.sort_by_key(|asset| prefer(&asset.name));
+            found.into_iter().next()
+        });
     Ok(info(release, chosen, None))
 }
 

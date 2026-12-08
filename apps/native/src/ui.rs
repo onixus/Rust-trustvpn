@@ -1021,8 +1021,12 @@ pub(super) fn qr_window<'a>(
                     ..Default::default()
                 }),
             text(status).size(13),
-            pill(tk, Kind::Chip, text(t("Закрыть", "Close")).size(14).font(BOLD))
-                .on_press(Message::QrCamera(false)),
+            pill(
+                tk,
+                Kind::Chip,
+                text(t("Закрыть", "Close")).size(14).font(BOLD)
+            )
+            .on_press(Message::QrCamera(false)),
         ]
         .spacing(12),
     )
@@ -1480,7 +1484,8 @@ impl App {
                     .width(Length::Fill)
                     .padding([12, 14])
                     .style(move |_, status| {
-                        let hot = matches!(status, buttons::Status::Hovered | buttons::Status::Pressed);
+                        let hot =
+                            matches!(status, buttons::Status::Hovered | buttons::Status::Pressed);
                         buttons::Style {
                             background: Some(
                                 (if selected {

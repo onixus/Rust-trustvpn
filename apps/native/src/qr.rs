@@ -23,7 +23,9 @@ pub(super) fn enrollment(raw: &str) -> Option<(String, String)> {
         return None;
     }
     let invitation: Invitation = serde_json::from_str(raw).ok()?;
-    if invitation.kind != "rtrust_enrollment" || invitation.version != 1 || invitation.code.is_empty()
+    if invitation.kind != "rtrust_enrollment"
+        || invitation.version != 1
+        || invitation.code.is_empty()
     {
         return None;
     }
@@ -36,7 +38,8 @@ pub(super) fn enrollment(raw: &str) -> Option<(String, String)> {
 }
 
 pub(super) fn from_file(path: std::path::PathBuf) -> Result<String, String> {
-    let meta = std::fs::metadata(&path).map_err(|_| "Не удалось прочитать изображение".to_owned())?;
+    let meta =
+        std::fs::metadata(&path).map_err(|_| "Не удалось прочитать изображение".to_owned())?;
     if !meta.is_file() || meta.len() == 0 || meta.len() > MAX_IMAGE {
         return Err("Выберите изображение QR не больше 12 МБ".into());
     }
@@ -96,7 +99,8 @@ mod camera {
         Grab(std::sync::mpsc::Sender<Result<Frame, String>>),
         Stop,
     }
-    static JOBS: std::sync::Mutex<Option<std::sync::mpsc::Sender<Job>>> = std::sync::Mutex::new(None);
+    static JOBS: std::sync::Mutex<Option<std::sync::mpsc::Sender<Job>>> =
+        std::sync::Mutex::new(None);
     struct Latest {
         preview: Option<iced::widget::image::Handle>,
         text: Option<String>,
@@ -120,8 +124,15 @@ mod camera {
         ]
     }
     fn yuyv_to_frame(src: &[u8], width: u32, height: u32) -> Result<Frame, String> {
-        let pixels = (width as usize).checked_mul(height as usize).ok_or("Кадр камеры слишком большой")?;
-        if width == 0 || height == 0 || width % 2 != 0 || src.len() < pixels * 2 || pixels > 2_000_000 {
+        let pixels = (width as usize)
+            .checked_mul(height as usize)
+            .ok_or("Кадр камеры слишком большой")?;
+        if width == 0
+            || height == 0
+            || width % 2 != 0
+            || src.len() < pixels * 2
+            || pixels > 2_000_000
+        {
             return Err("Кадр камеры слишком большой".into());
         }
         let step = ((width.max(height) / 640).max(1)) as usize;
@@ -209,10 +220,13 @@ mod camera {
         height: u32,
     }
     fn open_device() -> Result<Cam, String> {
-        let dev = Device::with_path("/dev/video0").map_err(|_| "Камера недоступна. Выберите QR из файла.".to_owned())?;
+        let dev = Device::with_path("/dev/video0")
+            .map_err(|_| "Камера недоступна. Выберите QR из файла.".to_owned())?;
         let mut chosen = None;
         for code in [b"YUYV", b"MJPG", b"RGB3"] {
-            let mut format = dev.format().map_err(|_| "Формат камеры недоступен".to_owned())?;
+            let mut format = dev
+                .format()
+                .map_err(|_| "Формат камеры недоступен".to_owned())?;
             format.width = 640;
             format.height = 480;
             format.fourcc = FourCC::new(code);
@@ -227,10 +241,19 @@ mod camera {
         let dev = Box::leak(Box::new(dev));
         let stream = v4l::io::mmap::Stream::with_buffers(dev, Type::VideoCapture, 2)
             .map_err(|_| "Не удалось включить камеру".to_owned())?;
-        Ok(Cam { stream, fourcc: format.fourcc, width: format.width, height: format.height })
+        Ok(Cam {
+            stream,
+            fourcc: format.fourcc,
+            width: format.width,
+            height: format.height,
+        })
     }
-    fn grab_one(cam: &mut Cam, decode_text: bool) -> Result<(iced::widget::image::Handle, Option<String>), String> {
-        let (buf, meta) = CaptureStream::next(&mut cam.stream).map_err(|_| "Кадр камеры не получен")?;
+    fn grab_one(
+        cam: &mut Cam,
+        decode_text: bool,
+    ) -> Result<(iced::widget::image::Handle, Option<String>), String> {
+        let (buf, meta) =
+            CaptureStream::next(&mut cam.stream).map_err(|_| "Кадр камеры не получен")?;
         let used = meta.bytesused as usize;
         let bytes = &buf[..used.min(buf.len())];
         let frame = decode(bytes, cam.fourcc, cam.width, cam.height)?;
@@ -258,10 +281,17 @@ mod camera {
                 };
                 let mut seen = std::time::Instant::now() - std::time::Duration::from_secs(1);
                 loop {
-                    if rx.try_recv().is_ok_and(|job| matches!(job, Job::Stop)) || rx.try_recv().is_err_and(|err| err == std::sync::mpsc::TryRecvError::Disconnected) {
+                    if rx.try_recv().is_ok_and(|job| matches!(job, Job::Stop))
+                        || rx
+                            .try_recv()
+                            .is_err_and(|err| err == std::sync::mpsc::TryRecvError::Disconnected)
+                    {
                         break;
                     }
-                    match grab_one(&mut cam, seen.elapsed() >= std::time::Duration::from_millis(250)) {
+                    match grab_one(
+                        &mut cam,
+                        seen.elapsed() >= std::time::Duration::from_millis(250),
+                    ) {
                         Ok((preview, text)) => {
                             if text.is_some() {
                                 seen = std::time::Instant::now();
@@ -296,7 +326,11 @@ mod camera {
             let _ = jobs.send(Job::Stop);
         }
         if let Ok(mut latest) = LATEST.lock() {
-            *latest = Latest { preview: None, text: None, error: None };
+            *latest = Latest {
+                preview: None,
+                text: None,
+                error: None,
+            };
         }
     }
     pub(super) fn poll() -> Option<Result<Frame, String>> {

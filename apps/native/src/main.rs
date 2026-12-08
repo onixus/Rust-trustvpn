@@ -682,7 +682,10 @@ impl App {
         self.qr_preview = None;
         self.qr_seen.clear();
         qr::close();
-        self.qr_window.take().map(iced::window::close).unwrap_or(Task::none())
+        self.qr_window
+            .take()
+            .map(iced::window::close)
+            .unwrap_or(Task::none())
     }
     fn accept_qr(&mut self, raw: String) -> Task<Message> {
         let close = self.stop_qr();
@@ -1386,13 +1389,20 @@ impl App {
                 }
             }
             Message::Navigate(page) if !self.busy || page.reachable_while_busy() => {
-                let close_qr = if page != Page::Import { self.stop_qr() } else { Task::none() };
+                let close_qr = if page != Page::Import {
+                    self.stop_qr()
+                } else {
+                    Task::none()
+                };
                 self.page = page;
                 self.confirm_delete = false;
                 self.confirm_replace = false;
                 self.consent = false;
                 if page == Page::Updates && self.github_unchecked() && !self.busy {
-                    return Task::batch([close_qr, self.updates_update(updates::Action::GithubCheck)]);
+                    return Task::batch([
+                        close_qr,
+                        self.updates_update(updates::Action::GithubCheck),
+                    ]);
                 }
                 return close_qr;
             }
@@ -1430,7 +1440,11 @@ impl App {
                     self.qr_seen.clear();
                     self.status = "Открываю камеру…".into();
                     let open = Task::perform(
-                        async { tokio::task::spawn_blocking(qr::open).await.unwrap_or_else(|_| Err("Камера недоступна".into())) },
+                        async {
+                            tokio::task::spawn_blocking(qr::open)
+                                .await
+                                .unwrap_or_else(|_| Err("Камера недоступна".into()))
+                        },
                         Message::QrOpened,
                     );
                     let window = iced::window::open(iced::window::Settings {
@@ -1451,7 +1465,8 @@ impl App {
                 Ok(()) => {
                     self.qr_camera = true;
                     self.page = Page::Import;
-                    self.status = "Наведите камеру на один QR-код. Подключение само не начнётся.".into();
+                    self.status =
+                        "Наведите камеру на один QR-код. Подключение само не начнётся.".into();
                 }
                 Err(error) => {
                     self.status = error.clone();
@@ -2290,7 +2305,9 @@ impl App {
             iced::system::theme_changes().map(Message::SystemTheme),
             iced::time::every(std::time::Duration::from_millis(250)).map(|_| Message::Tick),
             self.qr_camera
-                .then(|| iced::time::every(std::time::Duration::from_millis(33)).map(|_| Message::QrPoll))
+                .then(|| {
+                    iced::time::every(std::time::Duration::from_millis(33)).map(|_| Message::QrPoll)
+                })
                 .unwrap_or(iced::Subscription::none()),
         ])
     }
